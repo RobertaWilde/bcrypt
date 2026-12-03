@@ -120,6 +120,57 @@ libraries you'll remain compatible with. To adjust this, pass either ``2a`` or
 
 As of 3.0.0 the ``$2y$`` prefix is still supported in ``hashpw`` but deprecated.
 
+Cost Rotation (Lazy Upgrade)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Hardware gets faster over time, so the cost factor used for new hashes
+should be reassessed periodically and existing hashes should be moved to the
+new cost gradually.  bcrypt ships a small rotation helper built on top of
+``checkpw``/``hashpw``:
+
+.. code:: pycon
+
+    >>> import bcrypt
+    >>> password = b"super secret password"
+    >>> old_hash = bcrypt.hashpw(password, bcrypt.gensalt(8))
+    >>> # On login, verify and (if the cost is below the target) get a
+    >>> # fresh hash at the target cost back. Persist result.hash when
+    >>> # result.upgraded is True.
+    >>> result = bcrypt.checkpw_and_upgrade(password, old_hash, target_rounds=12)
+    >>> result.valid
+    True
+    >>> result.upgraded
+    True
+    >>> result.new_rounds
+    12
+    >>> bcrypt.checkpw(password, result.hash)
+    True
+    >>> # The old hash keeps verifying, so nothing breaks during rollout.
+    >>> bcrypt.checkpw(password, old_hash)
+    True
+
+Use ``bcrypt.CostRotationManager`` for an isolated policy and statistics
+object, and its ``verify_login`` method as the login entry point.
+Statistics (checks, upgrades, per-cost distribution and ``old -> new``
+upgrade paths) are available from ``RotationStats.snapshot()`` or the
+module-level ``bcrypt.rotation_stats_snapshot()``::
+
+    manager = bcrypt.CostRotationManager(target_rounds=12)
+    result = manager.verify_login(password, stored_hash)
+    if result.upgraded:
+        store_new_hash(result.hash)
+    report = manager.stats.snapshot()
+
+The target cost can also be derived from a hardware benchmark instead of a
+fixed number: ``bcrypt.evaluate_cost(target_ms=250)`` benchmarks the current
+machine and recommends a cost whose hash time is close to the target
+latency; a manager created with ``target_rounds=None`` re-evaluates
+periodically (``evaluation_interval_seconds``) and upgrades logins to the
+fresh recommendation.  Set ``upgrade_step`` to stage the increase one or
+more rounds per login for a deliberately gradual rollout; by default a
+single login jumps straight to the target cost.  Existing ``$2a$``, ``$2b$``
+and ``$2y$`` hashes at any supported cost keep verifying unchanged.
+
 Maximum Password Length
 ~~~~~~~~~~~~~~~~~~~~~~~
 

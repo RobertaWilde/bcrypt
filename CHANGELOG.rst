@@ -1,6 +1,33 @@
 Changelog
 =========
 
+5.2.0
+-----
+
+* Added cost-factor evaluation and lazy cost rotation in the new
+  ``bcrypt.rotation`` module:
+
+  * ``bcrypt.evaluate_cost`` / ``bcrypt.recommend_rounds`` benchmark the
+    current hardware and recommend a cost matching a target per-hash
+    latency, with exponential extrapolation so evaluation stays cheap.
+  * ``bcrypt.checkpw_and_upgrade`` (and the ``bcrypt.CostRotationManager``
+    facade) verify a login with the existing constant-time check and
+    transparently return a hash rehashed at the configured target cost when
+    the stored cost is lower; the caller persists the returned hash.
+    ``upgrade_step`` supports staged, progressive increases across logins.
+  * ``bcrypt.RotationStats`` records login checks, successes/failures,
+    upgrades, the observed cost distribution and ``old -> new`` upgrade paths,
+    with a JSON-friendly ``snapshot()`` and thread-safe updates.
+  * Added ``bcrypt.hash_cost`` / ``bcrypt.needs_upgrade`` /
+    ``bcrypt.upgrade_hash`` / ``bcrypt.rotate_if_needed`` helpers and
+    aliases (``login``, ``verify_and_upgrade``, ``needs_rehash``,
+    ``rotate_hash``, ``RotationManager``, ``get_stats``,
+    ``configure_rotation``).
+  * All existing hashes (``$2a$``, ``$2b$``, ``$2y$``, costs 4-31) continue
+    to verify through ``bcrypt.checkpw``; rotation preserves the ``$2a$``
+    /``$2b$`` prefix and moves legacy ``$2y$``/``$2x$`` hashes onto
+    ``$2b$``.
+
 5.1.0
 -----
 

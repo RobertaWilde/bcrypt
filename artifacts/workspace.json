@@ -1,0 +1,17 @@
+{
+  "root": "/home/dev/feedback/uid65634",
+  "B": "/home/dev/feedback/uid65634",
+  "sha": "6737853954b42793a19cf26093087f9017d7a9d4",
+  "wslDistro": "Ubuntu-26.04",
+  "source": {
+    "owner": "pyca",
+    "repo": "bcrypt",
+    "sha": "6737853954b42793a19cf26093087f9017d7a9d4"
+  },
+  "fork": {
+    "owner": "RobertaWilde",
+    "repo": "bcrypt",
+    "cloneUrl": "https://github.com/RobertaWilde/bcrypt.git"
+  },
+  "at": "2026-12-02T23:25:45.574Z"
+}
